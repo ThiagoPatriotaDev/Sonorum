@@ -35,6 +35,6 @@ test('API utiliza req.user.id e trata conflito 23505 sem aceitar ID do navegador
 });
 test('Métodos do serviço e rota do React existem',()=>{
  for(const method of ['getInstrumentAssets','getInstrumentBusy','getInstrumentLoans','createInstrumentAsset','updateInstrumentAsset','requestInstrumentLoan','changeInstrumentLoan'])assert.match(service,new RegExp(method+':'));
- for(const label of ['Acervo e empréstimos','Reserva de salas','Explorar aulas'])assert.ok(nav.includes(label));
+ for(const label of ['Acervo de instrumentos','Reserva de salas','Explorar aulas'])assert.ok(nav.includes(label));
  assert.match(app,/activeTab === 'acervo'/);
 });

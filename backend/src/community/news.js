@@ -54,11 +54,13 @@ export async function saveNews(req,res){
  res.status(id?200:201).json({news:shape(response.data)});
 }
 export async function listUsers(req,res){
- const [profiles,roles]=await Promise.all([req.db.from('profiles').select('id,display_name,created_at').order('created_at',{ascending:false}).limit(200),req.db.from('user_roles').select('user_id,role')]);
- if(profiles.error||roles.error)return dbError(res,profiles.error||roles.error);
- const byRole=Object.fromEntries(roles.data.map(r=>[r.user_id,r.role]));
- // Não retornamos e-mail de terceiros: coluna não consta em profiles e Auth não é exposto no navegador.
- res.json({users:profiles.data.map(p=>({id:p.id,name:p.display_name,email:'',role:byRole[p.id]||'student',createdAt:p.created_at}))});
+ const search=String(req.query.search||'').trim().slice(0,100);
+ const role=String(req.query.role||'student'),sort=String(req.query.sort||'recent');
+ const page=Number(req.query.page||1),size=Number(req.query.size||20),days=Number(req.query.days||0);
+ if(!['all','student','teacher','staff','coordinator','admin'].includes(role)||!['recent','oldest','name'].includes(sort)||!Number.isInteger(page)||page<1||page>100000||![10,20,50].includes(size)||![0,7,30,90].includes(days))return res.status(400).json({error:'Filtros inválidos.'});
+ const {data,error}=await req.db.rpc('sonorum_admin_directory',{p_search:search,p_role:role,p_page:page,p_size:size,p_sort:sort,p_days:days});
+ if(error)return dbError(res,error,'Não foi possível carregar o diretório. Confira a query 12.');
+ res.set('Cache-Control','private, no-store');res.json(data);
 }
 export async function changeRole(req,res){
  const role=String(req.body?.role||'');

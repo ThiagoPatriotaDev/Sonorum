@@ -21,8 +21,8 @@ export default function ResonanceThree() {
     const camera = new THREE.PerspectiveCamera(35,1,.1,100);
     camera.position.set(0,0,8.6);
     const group = new THREE.Group(); scene.add(group);
-    const gold = new THREE.MeshBasicMaterial({color:0xe9aa8b,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false});
-    const lilac = new THREE.MeshBasicMaterial({color:0xc68fd0,transparent:true,opacity:.30,depthWrite:false});
+    const gold = new THREE.MeshBasicMaterial({color:0x75c9a1,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false});
+    const lilac = new THREE.MeshBasicMaterial({color:0x69a8c8,transparent:true,opacity:.30,depthWrite:false});
     const rings = [];
     [2.25,2.65,3.05].forEach((radius,i) => {
       const geometry = new THREE.TorusGeometry(radius,.008+i*.003,6,128);
@@ -35,7 +35,7 @@ export default function ResonanceThree() {
       const positions = new Float32Array(80*3);
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
-      const line = new THREE.Line(geometry,new THREE.LineBasicMaterial({color:i%2?0xf0b3aa:0xd8afd4,transparent:true,opacity:.46,depthWrite:false}));
+      const line = new THREE.Line(geometry,new THREE.LineBasicMaterial({color:i%2?0x8cd5bd:0x92cde2,transparent:true,opacity:.46,depthWrite:false}));
       line.frustumCulled = false; group.add(line); cords.push({line,positions,geometry,index:i});
     }
     const size=()=>{ const w=container.clientWidth||400,h=container.clientHeight||440;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false); };

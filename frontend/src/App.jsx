@@ -114,7 +114,7 @@ export default function App() {
     scrollToTop();
   };
   const openArticle = slug => {setArticleSlug(slug);setActiveTab('noticia');window.location.hash=`/noticia/${encodeURIComponent(slug)}`;scrollToTop();};
-  const openAdmin = () => {if(['admin','coordinator','teacher'].includes(user?.role)){setActiveTab('admin');scrollToTop();}};
+  const openAdmin = () => {if(['admin','coordinator','teacher','staff'].includes(user?.role)){setActiveTab('admin');scrollToTop();}};
   const chooseInstrument = (id) => { setSelectedInstrument(id); setActiveTab('ensino'); scrollToTop(); };
   const openScore = (score = null) => {
     setStudioUnsaved(false);

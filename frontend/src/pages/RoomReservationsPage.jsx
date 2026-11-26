@@ -48,9 +48,9 @@ function MonthCalendar({day,onPick,booked=[]}){
 function RoomGlyph(){return <svg viewBox="0 0 88 88" fill="none" aria-hidden="true"><rect x="13" y="17" width="61" height="51" rx="5" stroke="currentColor" strokeWidth="1.5"/><path d="M32 68V33a4 4 0 014-4h17a4 4 0 014 4v35M18 78h52" stroke="currentColor" strokeWidth="1.5"/><circle cx="48" cy="50" r="2" fill="currentColor"/><path d="M16 43h14m29 0h12" stroke="currentColor" strokeWidth="1.5"/></svg>}
 const emptyRoom={code:'',name:'',capacity:12,location:'',equipment:'',active:true};
 
-export default function RoomReservationsPage({user,onOpenAuth,onNavigate}){
+export default function RoomReservationsPage({user,onOpenAuth,onNavigate,embedded=false}){
   const operator=canOperate(user?.role);
-  const [tab,setTab]=useState('agenda');
+  const [tab,setTab]=useState(embedded?'gestao':'agenda');
   const [rooms,setRooms]=useState([]);
   const [reservations,setReservations]=useState([]);
   const [occupied,setOccupied]=useState([]);

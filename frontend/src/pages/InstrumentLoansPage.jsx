@@ -27,9 +27,9 @@ function AssetArt({asset}){
 function InfoBox({children,type='info',onClose}){
   return <div className={`assets-alert assets-alert-${type}`} role={type==='error'?'alert':'status'}><span>{children}</span>{onClose&&<button type="button" aria-label="Dispensar aviso" onClick={onClose}>×</button>}</div>;
 }
-export default function InstrumentLoansPage({user,onOpenAuth,onNavigate}){
+export default function InstrumentLoansPage({user,onOpenAuth,onNavigate,embedded=false}){
   const operator=OPERATORS.includes(user?.role);
-  const [tab,setTab]=useState('catalog');
+  const [tab,setTab]=useState(embedded?'inventory':'catalog');
   const [items,setItems]=useState([]);
   const [busyIds,setBusyIds]=useState([]);
   const [loans,setLoans]=useState([]);

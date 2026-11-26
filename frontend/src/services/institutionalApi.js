@@ -1,6 +1,7 @@
 import { apiRequest } from './communityApi.js';
 const auth={auth:true};
 export const InstitutionalApi={
+  archive:(kind,id,archived)=>apiRequest(`/admin/course/${kind}/${encodeURIComponent(id)}/archive`,{...auth,method:'PATCH',body:{archived}}),
   publicPages:()=>apiRequest('/course/pages').then(r=>r.pages),
   publicEvents:()=>apiRequest('/course/events').then(r=>r.events),
   publicGallery:()=>apiRequest('/course/gallery').then(r=>r.gallery),

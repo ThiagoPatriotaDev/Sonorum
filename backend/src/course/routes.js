@@ -170,4 +170,14 @@ router.patch('/admin/course/gallery/:id/status',...authorized,async(req,res)=>{
  if(!data)return res.status(404).json({error:'Imagem não encontrada.'});
  res.json({item:data});
 });
+// Arquivamento lógico: retira do ar e preserva o registro e sua revisão.
+for(const [path,table] of [['events','course_events'],['gallery','course_gallery']]){
+ router.patch(`/admin/course/${path}/:id/archive`,...authorized,async(req,res)=>{
+  if(!validId(req.params.id)||typeof req.body?.archived!=='boolean')return res.status(400).json({error:'Registro ou ação inválida.'});
+  const {data,error}=await req.db.from(table).update({status:'draft',archived_at:req.body.archived?new Date().toISOString():null}).eq('id',req.params.id).select('id').maybeSingle();
+  if(error)return fail(res,error,'Não foi possível arquivar ou restaurar.');
+  if(!data)return res.status(404).json({error:'Registro não encontrado.'});
+  res.json({ok:true});
+ });
+}
 export default router;
