@@ -10,7 +10,7 @@ export function getYouTubeId(input) {
 }
 const shape=v=>({id:v.id,title:v.title,description:v.description,instrumentId:v.instrument_id,youtubeId:v.youtube_id,authorId:v.author_id,author:v.author_name,authorRole:v.author_role,createdAt:v.created_at});
 export async function listVideos(req,res){
- let q=publicDb.from('sonorum_videos').select('*').order('created_at',{ascending:false}).limit(100);
+ let q=publicDb.from('sonorum_videos').select('*').not('youtube_id','is',null).order('created_at',{ascending:false}).limit(100);
  if(typeof req.query.instrument==='string' && instruments.includes(req.query.instrument)) q=q.eq('instrument_id',req.query.instrument);
  const {data,error}=await q;
  if(error)return dbError(res,error,'Não foi possível carregar as videoaulas.');
@@ -26,7 +26,7 @@ export async function publishVideo(req,res){
  res.status(201).json(shape(data));
 }
 export async function deleteVideo(req,res){
- const {data,error}=await req.db.from('sonorum_videos').delete().eq('id',req.params.id).select('id');
+ const {data,error}=await req.db.from('sonorum_videos').delete().eq('id',req.params.id).eq('author_id',req.user.id).not('youtube_id','is',null).select('id');
  if(error)return dbError(res,error,'Não foi possível excluir a publicação.');
  if(!data?.length)return res.status(404).json({error:'Publicação indisponível ou acesso não autorizado.'});
  res.json({deleted:true});

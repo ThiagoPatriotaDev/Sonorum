@@ -11,8 +11,8 @@ const COMMUNITY=[
  {id:'acervo',number:'03',label:'Acervo de instrumentos',short:'Patrimônio, empréstimos e devoluções',symbol:'𝄞',kicker:'ACERVO MUSICAL',tab:'acervo'}
 ];
 const STUDENT=[
- {id:'ensino',number:'01',label:'Explorar aulas',short:'Trilhas práticas e fundamentos musicais',symbol:'♩',kicker:'APRENDIZAGEM',tab:'ensino'},
- {id:'mural',number:'02',label:'Mural musical',short:'Videoaulas e compartilhamentos',symbol:'♫',kicker:'PUBLICAÇÕES DA TURMA',tab:'comunidade'},
+ {id:'ensino',number:'01',label:'Explorar aulas',short:'Videoaulas, vídeos curtos e trilhas de estudo',symbol:'♩',kicker:'APRENDIZAGEM',tab:'ensino'},
+ {id:'mural',number:'02',label:'Mural musical',short:'Acesse o feed de videoaulas da comunidade',symbol:'♫',kicker:'PUBLICAÇÕES DA TURMA',tab:'comunidade'},
  {id:'partituras',number:'03',label:'Partituras',short:'Biblioteca e estúdio de edição',symbol:'♬',kicker:'CRIAÇÃO MUSICAL',tab:'partituras'}
 ];
 export default function Header({activeTab,activePublicSection,onChangeTab,onOpenPublicSection,savedCount,user,onOpenAuth,onSignOut,onOpenAccount}){

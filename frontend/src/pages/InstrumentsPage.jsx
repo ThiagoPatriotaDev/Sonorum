@@ -11,7 +11,7 @@ function LessonRow({ lesson, index, selected, completed, onClick }) {
   </button>;
 }
 
-export default function InstrumentsPage({ instruments, selectedInstrument, onSelectedInstrumentChange, videos, completedLessons, onToggleLesson, onPracticeInEditor, onVisitCommunity }) {
+export default function InstrumentsPage({ instruments, selectedInstrument, onSelectedInstrumentChange, videos, completedLessons, onToggleLesson, onPracticeInEditor, onVisitCommunity, onOpenVideoFeed }) {
   const [selectedLessonId, setSelectedLessonId] = useState('');
   const [detailTab, setDetailTab] = useState('trilha');
   const [activeVideoId, setActiveVideoId] = useState(null);
@@ -26,7 +26,7 @@ export default function InstrumentsPage({ instruments, selectedInstrument, onSel
   useEffect(() => { setSelectedLessonId(''); setDetailTab('trilha'); setActiveVideoId(null); AudioEngine.stop(); }, [selectedInstrument]);
   useEffect(() => () => AudioEngine.stop(), []);
   const openInstrument = (id) => { onSelectedInstrumentChange(id); window.scrollTo({ top: 0, behavior: 'instant' }); };
-  const goToVideos = () => { setDetailTab('videos'); setActiveVideoId(null); };
+  const goToVideos = () => { if (onOpenVideoFeed) { onOpenVideoFeed(selectedInstrument); return; } setDetailTab('videos'); setActiveVideoId(null); };
   const currentIndex = lessons.indexOf(currentLesson);
 
   if (!activeInstrument) return <section className="learn-overview">
@@ -48,12 +48,12 @@ export default function InstrumentsPage({ instruments, selectedInstrument, onSel
     <div className="learn-detail-hero">
       <img className="learn-detail-cover" src={activeInstrument.image} alt="" />
       <div className="learn-detail-copy"><span className="section-kicker">SALA DE ENSAIO / {activeInstrument.category.toUpperCase()}</span><h1>{activeInstrument.name}</h1><p>{activeInstrument.description}</p><div className="learn-detail-hero-meta"><span>{lessons.length} aulas guiadas</span><span>{completedCount} concluídas</span><span>{percent}% da trilha</span></div>
-        <div className="learn-hero-actions"><button type="button" className="learn-hero-video" onClick={goToVideos}>▷ Ver videoaulas <span>{videoList.length > 0 ? `(${videoList.length})` : '↗'}</span></button><button type="button" className="learn-hero-continue" onClick={() => { setDetailTab('trilha'); document.getElementById('trilha-conteudo')?.scrollIntoView({behavior:'smooth',block:'start'}); }}>Continuar aprendendo ↓</button></div>
+        <div className="learn-hero-actions"><button type="button" className="learn-hero-video" onClick={goToVideos}>▷ Ver videoaulas <span>{!onOpenVideoFeed && videoList.length > 0 ? `(${videoList.length})` : '↗'}</span></button><button type="button" className="learn-hero-continue" onClick={() => { setDetailTab('trilha'); document.getElementById('trilha-conteudo')?.scrollIntoView({behavior:'smooth',block:'start'}); }}>Continuar aprendendo ↓</button></div>
       </div>
     </div>
     <div className="learn-detail-tabs" role="tablist" aria-label="Conteúdo de aprendizagem">
       <button type="button" role="tab" aria-selected={detailTab === 'trilha'} className={detailTab === 'trilha' ? 'active' : ''} onClick={() => setDetailTab('trilha')}>Trilha de aprendizagem <span>{lessons.length}</span></button>
-      <button type="button" role="tab" aria-selected={detailTab === 'videos'} className={detailTab === 'videos' ? 'active' : ''} onClick={goToVideos}>▶ Videoaulas da comunidade <span>{videoList.length}</span></button>
+      <button type="button" role="tab" aria-selected={detailTab === 'videos'} className={detailTab === 'videos' ? 'active' : ''} onClick={goToVideos}>▶ Videoaulas da comunidade <span>{onOpenVideoFeed?'↗':videoList.length}</span></button>
     </div>
     {detailTab === 'trilha' && <div className="learning-workspace learn-detail-workspace" id="trilha-conteudo">
       <aside className="lessons-sidebar"><div className="lessons-sidebar-title"><span>SEU CAMINHO</span><strong>{completedCount} de {lessons.length} aulas concluídas</strong><div className="lesson-progress-rail"><div style={{width:`${percent}%`}} /></div></div>

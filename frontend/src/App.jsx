@@ -2,10 +2,9 @@ import React, { useEffect, useState } from 'react';
 import Header from './components/Header.jsx';
 import PageLoading from './components/PageLoading.jsx';
 import HomePage from './pages/HomePage.jsx';
-import InstrumentsPage from './pages/InstrumentsPage.jsx';
 import ScoreEditorPage from './pages/ScoreEditorPage.jsx';
 import ScoreWorkspacePage from './pages/ScoreWorkspacePage.jsx';
-import CommunityPage from './pages/CommunityPage.jsx';
+import VideoLearningPage from './pages/VideoLearningPage.jsx';
 import AuthModal from './components/AuthModal.jsx';
 import AccountPage from './pages/AccountPage.jsx';
 import PublicCoursePage from './pages/PublicCoursePage.jsx';
@@ -25,7 +24,7 @@ import { INITIAL_INSTRUMENTS } from './data/instruments.js';
 export default function App() {
   const initialPublic = PUBLIC_SECTIONS.find(section => typeof window !== 'undefined' && window.location.hash === `#/${section.id}`);
   const initialHash = typeof window !== 'undefined' ? window.location.hash : '';
-  const [activeTab, setActiveTab] = useState(initialPublic ? 'institucional' : initialHash === '#/salas' ? 'salas' : initialHash === '#/acervo' ? 'acervo' : initialHash === '#/eventos' ? 'eventos' : initialHash.startsWith('#/noticia/') ? 'noticia' : initialHash === '#/noticias' ? 'noticias' : 'inicio');
+  const [activeTab, setActiveTab] = useState(initialPublic ? 'institucional' : initialHash === '#/ensino' ? 'ensino' : initialHash === '#/comunidade' ? 'comunidade' : initialHash === '#/salas' ? 'salas' : initialHash === '#/acervo' ? 'acervo' : initialHash === '#/eventos' ? 'eventos' : initialHash.startsWith('#/noticia/') ? 'noticia' : initialHash === '#/noticias' ? 'noticias' : 'inicio');
   const [publicSection, setPublicSection] = useState(initialPublic?.id || 'curso');
   const [scores, setScores] = useState(() => StorageService.getScores());
   const [completedLessons, setCompletedLessons] = useState(() => StorageService.getProgress());
@@ -50,6 +49,7 @@ export default function App() {
       const preferences = JSON.parse(localStorage.getItem('sonorum_preferences_v4') || '{}');
       document.documentElement.classList.toggle('sonorum-less-motion', Boolean(preferences.reduceMotion));
       document.documentElement.classList.toggle('sonorum-compact-lessons', Boolean(preferences.compactLessons));
+      document.documentElement.classList.toggle('sonorum-video-dark', preferences.videoDark === true);
     } catch { /* preferências locais inválidas não devem interromper o portal */ }
   }, []);
 
@@ -82,6 +82,7 @@ export default function App() {
     const navigateHash = () => {
       const match = PUBLIC_SECTIONS.find(section => window.location.hash === `#/${section.id}`);
       if (match) { setPublicSection(match.id); setActiveTab('institucional'); window.scrollTo(0,0); }
+      else if (window.location.hash === '#/ensino' || window.location.hash === '#/comunidade') {setSelectedInstrument(null);setActiveTab(window.location.hash.slice(2));window.scrollTo(0,0);}
       else if (window.location.hash === '#/salas') { setActiveTab('salas'); window.scrollTo(0,0); }
       else if (window.location.hash === '#/acervo') { setActiveTab('acervo'); window.scrollTo(0,0); }
       else if (window.location.hash === '#/eventos') { setActiveTab('eventos'); window.scrollTo(0,0); }
@@ -104,7 +105,7 @@ export default function App() {
   const changeTab = (tab) => {
     if (!canLeaveStudio()) return;
     setStudioUnsaved(false);
-    if (tab === 'ensino') setSelectedInstrument(null);
+    if (tab === 'ensino' || tab === 'comunidade') setSelectedInstrument(null);
     if (tab === 'partituras') setStudioMode('hub');
     setActiveTab(tab);
     if (tab === 'salas') { if (window.location.hash !== '#/salas') window.location.hash = '/salas'; }
@@ -192,7 +193,7 @@ export default function App() {
   return <div className="site-root">
     <Header activeTab={activeTab} activePublicSection={publicSection} onOpenPublicSection={openPublicSection} onChangeTab={changeTab} savedCount={scores.length} user={user} onOpenAuth={openAuth} onSignOut={handleSignOut} onOpenAccount={handleOpenAccount} />
     <PageLoading routeKey={[activeTab,activeTab==='institucional'?publicSection:'',activeTab==='noticia'?articleSlug:'',activeTab==='ensino'?selectedInstrument:'',activeTab==='partituras'?studioMode:'',activeTab==='conta'?accountSection:''].join('|')} />
-    <main className={['inicio','institucional','eventos','noticias','noticia','admin','salas','acervo'].includes(activeTab) ? 'home-container' : `main-container ${activeTab === 'partituras' ? 'studio-host' : ''}`}>
+    <main className={['inicio','institucional','eventos','noticias','noticia','admin','salas','acervo','ensino','comunidade'].includes(activeTab) ? 'home-container' : `main-container ${activeTab === 'partituras' ? 'studio-host' : ''}`}>
       {activeTab === 'conta' && <AccountPage user={user} activeSection={accountSection} onUpdateProfile={handleUpdateProfile} onSignOut={handleSignOut} />}
       {activeTab === 'inicio' && <HomePage user={user} onOpenAuth={openAuth} onNavigate={changeTab} onChooseInstrument={chooseInstrument} onOpenPublicSection={openPublicSection} onArticle={openArticle} />}
       {activeTab === 'institucional' && <PublicCoursePage activeSection={publicSection} onSelectSection={openPublicSection} onNavigate={changeTab} />}
@@ -202,8 +203,7 @@ export default function App() {
       {activeTab === 'noticias' && <NewsPage onNavigate={changeTab} onArticle={openArticle} />}
       {activeTab === 'noticia' && <NewsPage slug={articleSlug} onNavigate={changeTab} onArticle={openArticle} />}
       {activeTab === 'admin' && <AdminConsolePage user={user} onExit={()=>changeTab('inicio')} onPublished={()=>changeTab('noticias')} />}
-      {activeTab === 'ensino' && <InstrumentsPage instruments={INITIAL_INSTRUMENTS} selectedInstrument={selectedInstrument} onSelectedInstrumentChange={setSelectedInstrument} videos={videos} completedLessons={completedLessons} onToggleLesson={handleToggleLesson} onPracticeInEditor={handlePracticeInEditor} onVisitCommunity={()=>changeTab('comunidade')} />}
-      {activeTab === 'comunidade' && <><CommunityPage videos={videos} user={user} onOpenAuth={openAuth} onPublish={handlePublish} onDelete={handleDeleteVideo} onNavigateEvents={()=>changeTab('eventos')} error={videoError} onClearError={()=>setVideoError('')} />{videoError && <p className="server-warning" role="status">{videoError}</p>}</>}
+      {['ensino','comunidade'].includes(activeTab) && <VideoLearningPage key={`${activeTab}:${user?.id||'visitor'}`} initialView="feed" user={user} onOpenAuth={openAuth} selectedInstrument={selectedInstrument} onSelectedInstrumentChange={setSelectedInstrument} videos={videos} completedLessons={completedLessons} onToggleLesson={handleToggleLesson} onPracticeInEditor={handlePracticeInEditor} />}
       {activeTab === 'partituras' && (studioMode === 'hub' ? <ScoreWorkspacePage scores={scores} user={user} onOpenScore={openScore} onNewScore={()=>openScore(null)} onDeleteScore={handleDeleteScore} /> : <ScoreEditorPage key={editorSession} initialScore={editingScore} onSaveScore={handleSaveScore} onDirtyChange={setStudioUnsaved} onBack={()=>{setStudioUnsaved(false);setStudioMode('hub');scrollToTop();}} onNewScore={()=>openScore(null)} />)}
     </main>
     {authVisible && <AuthModal initialMode={authMode} onClose={()=>setAuthVisible(false)} onSubmit={handleAuth} error={authError} onClearError={()=>setAuthError('')} />}
