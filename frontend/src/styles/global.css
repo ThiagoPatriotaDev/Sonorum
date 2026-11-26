@@ -1431,3 +1431,19 @@ input:focus,select:focus,textarea:focus { outline: none; border-color: #63b093; 
 }
 .sonorum-less-motion .hero-instrument-image { animation:none; }
 .sonorum-less-motion .hero-instrument-parallax { transform:none; transition:none; }
+
+/* V17 · feedback de navegação e consultas (sem bloquear a interface). */
+.sonorum-page-loading{position:fixed;inset:0 0 auto;z-index:1100;pointer-events:none;color:#e4f7ef;}
+.sonorum-loading-track{display:block;width:100%;height:3px;overflow:hidden;background:rgba(155,228,200,.14);}
+.sonorum-loading-track i{display:block;height:100%;width:36%;border-radius:999px;background:linear-gradient(90deg,#15734f,#a6efd4,#64bed8);animation:sonorum-load-travel 1.05s ease-in-out infinite;}
+.sonorum-loading-chip{position:absolute;right:16px;top:92px;display:flex;align-items:center;gap:8px;border:1px solid #4b837c;border-radius:30px;background:#153e4bf5;padding:8px 12px;font-size:11px;font-weight:650;box-shadow:0 4px 18px #122a3222;}
+.sonorum-loading-spinner{display:inline-block;flex:none;width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sonorum-load-spin .75s linear infinite;}
+.sonorum-inline-loading{display:flex;align-items:center;gap:9px;color:#466b64;font-size:13px;min-height:32px;}
+.sonorum-inline-loading .sonorum-loading-spinner{color:#15734f;}
+.sonorum-inline-loading.institutional-loading{flex-direction:row;justify-content:center;min-height:270px;gap:12px;}
+@keyframes sonorum-load-spin{to{transform:rotate(360deg)}}
+@keyframes sonorum-load-travel{from{transform:translateX(-100%)}to{transform:translateX(380%)}}
+@media(max-width:960px){.sonorum-loading-chip{top:76px;right:12px;}}
+@media(prefers-reduced-motion:reduce){.sonorum-loading-spinner,.sonorum-loading-track i{animation:none;}.sonorum-loading-track i{width:100%;}}
+.sonorum-less-motion .sonorum-loading-spinner,.sonorum-less-motion .sonorum-loading-track i{animation:none;}
+.sonorum-less-motion .sonorum-loading-track i{width:100%;}

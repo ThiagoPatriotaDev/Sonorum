@@ -25,13 +25,13 @@ const cleanRoom = data => ({
  active: data?.active !== false
 });
 
-rooms.use(requireUser);
-rooms.get('/rooms',async(req,res)=>{
+// Authenticate only routes belonging to this module; unrelated public routes pass through.
+rooms.get('/rooms',requireUser,async(req,res)=>{
  const {data,error}=await req.db.from('rooms').select(ROOM_FIELDS).order('code',{ascending:true});
  if(error)return replyError(res,error,'Não foi possível carregar as salas. Execute o SQL do RF02 no Supabase.');
  return res.json({rooms:data||[]});
 });
-rooms.post('/rooms',requireRoles(...operators),async(req,res)=>{
+rooms.post('/rooms',requireUser,requireRoles(...operators),async(req,res)=>{
  const input=cleanRoom(req.body);
  if(input.code.length<2||input.name.length<3||!Number.isInteger(input.capacity)||input.capacity<1||input.capacity>200)
    return res.status(400).json({error:'Informe código, nome e capacidade entre 1 e 200.'});
@@ -39,7 +39,7 @@ rooms.post('/rooms',requireRoles(...operators),async(req,res)=>{
  if(error)return replyError(res,error,'Não foi possível cadastrar a sala.');
  return res.status(201).json({room:data});
 });
-rooms.patch('/rooms/:id',requireRoles(...operators),async(req,res)=>{
+rooms.patch('/rooms/:id',requireUser,requireRoles(...operators),async(req,res)=>{
  if(!uuid(req.params.id))return res.status(400).json({error:'Sala inválida.'});
  const input=cleanRoom(req.body);
  if(input.code.length<2||input.name.length<3||!Number.isInteger(input.capacity)||input.capacity<1||input.capacity>200)
@@ -48,7 +48,7 @@ rooms.patch('/rooms/:id',requireRoles(...operators),async(req,res)=>{
  if(error)return replyError(res,error,'Não foi possível editar a sala.');
  return res.json({room:data});
 });
-rooms.get('/rooms/occupancy',async(req,res)=>{
+rooms.get('/rooms/occupancy',requireUser,async(req,res)=>{
  const {room_id,from,to}=req.query;
  if(!uuid(room_id)||!iso(from)||!iso(to)||new Date(to)<=new Date(from)||Date.parse(to)-Date.parse(from)>62*864e5)
    return res.status(400).json({error:'Informe sala e intervalo de até 62 dias.'});
@@ -56,7 +56,7 @@ rooms.get('/rooms/occupancy',async(req,res)=>{
  if(error)return replyError(res,error,'Não foi possível consultar a ocupação.');
  return res.json({slots:data||[]});
 });
-rooms.get('/room-reservations',async(req,res)=>{
+rooms.get('/room-reservations',requireUser,async(req,res)=>{
  let query=req.db.from('room_reservations').select(RES_FIELDS).order('starts_at',{ascending:false}).limit(400);
  if(req.query.status && ['pending','approved','rejected','cancelled','completed'].includes(req.query.status)) query=query.eq('status',req.query.status);
  if(req.query.room_id && uuid(req.query.room_id))query=query.eq('room_id',req.query.room_id);
@@ -72,7 +72,7 @@ rooms.get('/room-reservations',async(req,res)=>{
  }
  return res.json({reservations:data||[]});
 });
-rooms.post('/room-reservations',requireRoles('student'),async(req,res)=>{
+rooms.post('/room-reservations',requireUser,requireRoles('student'),async(req,res)=>{
  const {room_id,starts_at,ends_at,purpose}=req.body||{};
  if(!uuid(room_id)||!iso(starts_at)||!iso(ends_at)||!plain(purpose)||plain(purpose).length<3||plain(purpose).length>500)
   return res.status(400).json({error:'Preencha sala, data/hora e finalidade (3 a 500 caracteres).'});
@@ -84,7 +84,7 @@ rooms.post('/room-reservations',requireRoles('student'),async(req,res)=>{
  if(error)return replyError(res,error,'Não foi possível solicitar a sala.');
  return res.status(201).json({reservation:data});
 });
-rooms.patch('/room-reservations/:id/status',async(req,res)=>{
+rooms.patch('/room-reservations/:id/status',requireUser,async(req,res)=>{
  if(!uuid(req.params.id))return res.status(400).json({error:'Reserva inválida.'});
  const status=req.body?.status;
  if(!['approved','rejected','cancelled','completed'].includes(status))return res.status(400).json({error:'Estado desconhecido.'});

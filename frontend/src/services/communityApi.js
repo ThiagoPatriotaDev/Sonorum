@@ -1,3 +1,4 @@
+import {withLoading} from './loadingTracker.js';
 import {supabase,assertSupabase} from './supabaseClient.js';
 const BASE='/api';
 export async function currentAccessToken(){
@@ -7,6 +8,7 @@ export async function currentAccessToken(){
  return session?.access_token||'';
 }
 export async function apiRequest(path,{method='GET',body,auth=false}={}){
+ return withLoading(async()=>{
  const token=auth?await currentAccessToken():'';
  if(auth&&!token)throw Error('Faça login para continuar.');
  let response;
@@ -15,6 +17,7 @@ export async function apiRequest(path,{method='GET',body,auth=false}={}){
  const json=await response.json().catch(()=>({}));
  if(!response.ok)throw Error(json.error||'Não foi possível concluir a operação.');
  return json;
+ });
 }
 function genericError(error){
  // Apenas em desenvolvimento: código e status ajudam a diagnosticar sem expor tokens ou senhas.

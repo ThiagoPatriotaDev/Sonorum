@@ -38,7 +38,16 @@ router.get('/course/pages',async(req,res)=>{
   res.json({pages:data});
 });
 router.get('/course/events',async(req,res)=>{
-  const {data,error}=await publicDb.from('course_events').select('id,title,category,description,location,audience,start_at,end_at').eq('status','published').order('start_at',{ascending:true}).limit(200);
+  let query=publicDb.from('course_events').select('id,title,category,description,location,audience,start_at,end_at').eq('status','published');
+  const {from,to}=req.query;
+  if(from!==undefined||to!==undefined){
+    const a=typeof from==='string'?Date.parse(from):NaN,b=typeof to==='string'?Date.parse(to):NaN;
+    if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a||b-a>62*864e5)return res.status(400).json({error:'Intervalo de agenda inválido.'});
+    const start=new Date(a).toISOString(),end=new Date(b).toISOString();
+    query=query.lt('start_at',end).or(`start_at.gte.${start},end_at.gt.${start}`);
+  }
+  const {data,error}=await query.order('start_at',{ascending:true}).order('id',{ascending:true}).limit(501);
+  if(!error&&data.length>500)return res.status(400).json({error:'Muitos eventos neste período. Selecione uma semana ou um dia.'});
   if(error)return dbError(res,error,'Não foi possível consultar a agenda.');
   res.json({events:data});
 });

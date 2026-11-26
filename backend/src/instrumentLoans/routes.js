@@ -34,18 +34,18 @@ function assetInput(payload) {
   };
 }
 
-api.use(requireUser);
-api.get('/instrument-assets', async (req,res) => {
+// Authenticate only routes belonging to this module; unrelated public routes pass through.
+api.get('/instrument-assets',requireUser, async (req,res) => {
   const {data,error}=await req.db.from('instruments').select(ASSET_SELECT).order('name');
   if(error)return dbFailure(res,error,'Não foi possível carregar o acervo. Instale a query 08.');
   return res.json({instruments:data||[]});
 });
-api.get('/instrument-assets/availability',async(req,res)=>{
+api.get('/instrument-assets/availability',requireUser,async(req,res)=>{
   const {data,error}=await req.db.rpc('sonorum_instrument_busy');
   if(error)return dbFailure(res,error,'Não foi possível consultar a disponibilidade patrimonial.');
   return res.json({busy_ids:(data||[]).map(row=>row.instrument_id)});
 });
-api.post('/instrument-assets',requireRoles(...staffRoles),async(req,res)=>{
+api.post('/instrument-assets',requireUser,requireRoles(...staffRoles),async(req,res)=>{
   const input=assetInput(req.body);
   if(input.asset_code.length<3 || input.name.length<2 || input.category.length<2 || !conditions.includes(input.conservation) || !states.includes(input.status) || (input.photo_url && !/^https:\/\//.test(input.photo_url)))
     return res.status(400).json({error:'Informe patrimônio, nome, categoria, condição e situação válidos. Fotos devem usar HTTPS.'});
@@ -53,7 +53,7 @@ api.post('/instrument-assets',requireRoles(...staffRoles),async(req,res)=>{
   if(error)return dbFailure(res,error,'Não foi possível cadastrar o instrumento.');
   return res.status(201).json({instrument:data});
 });
-api.patch('/instrument-assets/:id',requireRoles(...staffRoles),async(req,res)=>{
+api.patch('/instrument-assets/:id',requireUser,requireRoles(...staffRoles),async(req,res)=>{
   if(!idValid(req.params.id))return res.status(400).json({error:'Instrumento inválido.'});
   const input=assetInput(req.body);
   if(input.asset_code.length<3 || input.name.length<2 || input.category.length<2 || !conditions.includes(input.conservation) || !states.includes(input.status) || (input.photo_url && !/^https:\/\//.test(input.photo_url)))
@@ -63,7 +63,7 @@ api.patch('/instrument-assets/:id',requireRoles(...staffRoles),async(req,res)=>{
   if(!data)return res.status(404).json({error:'Instrumento não encontrado.'});
   return res.json({instrument:data});
 });
-api.get('/instrument-loans',async(req,res)=>{
+api.get('/instrument-loans',requireUser,async(req,res)=>{
   const page=Math.min(10000,Math.max(0,Number.parseInt(req.query.page,10)||0));
   const pageSize=60;
   let query=req.db.from('instrument_loans').select(LOAN_SELECT,{count:'exact'}).order('created_at',{ascending:false}).range(page*pageSize,(page+1)*pageSize-1);
@@ -78,7 +78,7 @@ api.get('/instrument-loans',async(req,res)=>{
   const names=new Map((roster.data||[]).map(record=>[record.student_id,record.display_name]));
   return res.json({loans:(data||[]).map(loan=>({...loan,student_name:names.get(loan.student_id)||'Estudante'})),...paging});
 });
-api.post('/instrument-loans',requireRoles('student'),async(req,res)=>{
+api.post('/instrument-loans',requireUser,requireRoles('student'),async(req,res)=>{
   const {instrument_id,requested_until}=req.body||{};
   const purpose=clean(req.body?.purpose);
   if(!idValid(instrument_id)||purpose.length<5||purpose.length>500||!dateValid(requested_until))
@@ -88,7 +88,7 @@ api.post('/instrument-loans',requireRoles('student'),async(req,res)=>{
   if(error)return dbFailure(res,error,'Não foi possível solicitar o empréstimo.');
   return res.status(201).json({loan:data});
 });
-api.patch('/instrument-loans/:id/status',async(req,res)=>{
+api.patch('/instrument-loans/:id/status',requireUser,async(req,res)=>{
   if(!idValid(req.params.id))return res.status(400).json({error:'Empréstimo inválido.'});
   const status=clean(req.body?.status);
   if(!['approved','checked_out','returned','rejected','cancelled'].includes(status))

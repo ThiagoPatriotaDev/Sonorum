@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Header from './components/Header.jsx';
+import PageLoading from './components/PageLoading.jsx';
 import HomePage from './pages/HomePage.jsx';
 import InstrumentsPage from './pages/InstrumentsPage.jsx';
 import ScoreEditorPage from './pages/ScoreEditorPage.jsx';
@@ -190,6 +191,7 @@ export default function App() {
 
   return <div className="site-root">
     <Header activeTab={activeTab} activePublicSection={publicSection} onOpenPublicSection={openPublicSection} onChangeTab={changeTab} savedCount={scores.length} user={user} onOpenAuth={openAuth} onSignOut={handleSignOut} onOpenAccount={handleOpenAccount} />
+    <PageLoading routeKey={[activeTab,activeTab==='institucional'?publicSection:'',activeTab==='noticia'?articleSlug:'',activeTab==='ensino'?selectedInstrument:'',activeTab==='partituras'?studioMode:'',activeTab==='conta'?accountSection:''].join('|')} />
     <main className={['inicio','institucional','eventos','noticias','noticia','admin','salas','acervo'].includes(activeTab) ? 'home-container' : `main-container ${activeTab === 'partituras' ? 'studio-host' : ''}`}>
       {activeTab === 'conta' && <AccountPage user={user} activeSection={accountSection} onUpdateProfile={handleUpdateProfile} onSignOut={handleSignOut} />}
       {activeTab === 'inicio' && <HomePage user={user} onOpenAuth={openAuth} onNavigate={changeTab} onChooseInstrument={chooseInstrument} onOpenPublicSection={openPublicSection} onArticle={openArticle} />}

@@ -3,7 +3,7 @@ const auth={auth:true};
 export const InstitutionalApi={
   archive:(kind,id,archived)=>apiRequest(`/admin/course/${kind}/${encodeURIComponent(id)}/archive`,{...auth,method:'PATCH',body:{archived}}),
   publicPages:()=>apiRequest('/course/pages').then(r=>r.pages),
-  publicEvents:()=>apiRequest('/course/events').then(r=>r.events),
+  publicEvents:(range)=>apiRequest('/course/events'+(range?'?'+new URLSearchParams({from:range.from,to:range.to}):'')).then(r=>r.events),
   publicGallery:()=>apiRequest('/course/gallery').then(r=>r.gallery),
   pages:()=>apiRequest('/admin/course/pages',auth),
   savePage:(section,data)=>apiRequest(`/admin/course/pages/${encodeURIComponent(section)}`,{...auth,method:'PUT',body:data}).then(r=>r.page),

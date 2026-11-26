@@ -5,7 +5,7 @@ import React, { useRef } from 'react';
 export default function SonicSculpture() {
   const host = useRef(null);
   const variant = typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('hero') === 'piano' ? 'piano' : 'violino';
+    new URLSearchParams(window.location.search).get('hero') === 'violino' ? 'violino' : 'piano';
   function reset() {
     host.current?.style.setProperty('--hero-x', '0px');
     host.current?.style.setProperty('--hero-y', '0px');
@@ -24,7 +24,7 @@ export default function SonicSculpture() {
       onPointerMove={move} onPointerLeave={reset} aria-hidden="true">
       <div className="hero-instrument-parallax">
         <img className="hero-instrument-image" src={`${import.meta.env.BASE_URL}images/hero/${variant}.webp`}
-          width="1023" height="854" alt="" fetchPriority="high" decoding="async" draggable="false" />
+          width="1023" height="854" alt="" decoding="async" draggable="false" />
       </div>
     </div>
   );
