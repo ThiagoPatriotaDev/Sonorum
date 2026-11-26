@@ -1,0 +1,2 @@
+// Sandboxed editor: no access to Sonorum tokens or persistent local storage.
+(()=>{const data=new Map();const storage={getItem:k=>data.get(String(k))??null,setItem:(k,v)=>data.set(String(k),String(v)),removeItem:k=>data.delete(String(k)),clear:()=>data.clear(),key:i=>[...data.keys()][i]??null,get length(){return data.size;}};for(const name of ['localStorage','sessionStorage'])try{Object.defineProperty(window,name,{value:storage,configurable:true});}catch(e){console.warn('Storage isolado indisponível',name);}})();

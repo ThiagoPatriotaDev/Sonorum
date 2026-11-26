@@ -6,7 +6,9 @@ export async function listMyScores(req,res){
 }
 export async function saveMyScore(req,res){
  const input=req.body||{};
- if(!Array.isArray(input.notes)||input.notes.length>2000||JSON.stringify(input).length>90000)return res.status(400).json({error:'Partitura inválida ou muito grande.'});
+ const native=input.engine==='smoosic';
+ const valid=native?input.engineVersion==='2.0.3'&&input.smoData&&typeof input.smoData==='object'&&!Array.isArray(input.smoData)&&Array.isArray(input.smoData.staves)&&input.smoData.staves.length>0&&input.smoData.staves.length<=64&&Buffer.byteLength(JSON.stringify(input),'utf8')<=1800000:Array.isArray(input.notes)&&input.notes.length<=2000&&JSON.stringify(input).length<=90000;
+ if(!valid)return res.status(400).json({error:'Partitura inválida ou muito grande (limite do Studio: 1,8 MB).'});
  const {id,...payload}=input;
  const updatedAt=new Date().toISOString();let result;
  if(id){result=await req.db.from('sonorum_scores').update({title:String(input.title||'Sem título').slice(0,150),score_data:payload,updated_at:updatedAt}).eq('user_id',req.user.id).eq('id',id).select('id,score_data,updated_at').maybeSingle();

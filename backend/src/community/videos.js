@@ -10,7 +10,7 @@ export function getYouTubeId(input) {
 }
 const shape=v=>({id:v.id,title:v.title,description:v.description,instrumentId:v.instrument_id,youtubeId:v.youtube_id,authorId:v.author_id,author:v.author_name,authorRole:v.author_role,createdAt:v.created_at});
 export async function listVideos(req,res){
- let q=publicDb.from('sonorum_videos').select('*').not('youtube_id','is',null).order('created_at',{ascending:false}).limit(100);
+ let q=publicDb.from('sonorum_videos').select('id,title,description,instrument_id,youtube_id,author_id,author_name,author_role,created_at').not('youtube_id','is',null).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(24);
  if(typeof req.query.instrument==='string' && instruments.includes(req.query.instrument)) q=q.eq('instrument_id',req.query.instrument);
  const {data,error}=await q;
  if(error)return dbError(res,error,'Não foi possível carregar as videoaulas.');

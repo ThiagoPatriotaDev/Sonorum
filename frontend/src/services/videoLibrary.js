@@ -6,11 +6,16 @@ const fields='id,title,description,instrument_id,youtube_id,media_path,thumbnail
 const privateViews=['history','liked','later','download'];
 const checked=({data,error})=>{if(error){if(import.meta.env.DEV)console.warn('[Sonorum/Video]',error.code||error.statusCode);throw Error('Não foi possível concluir a operação de vídeo. Verifique a instalação da query 14 e a conexão.');}return data;};
 const signed=async(path,options)=>checked(await assertSupabase().storage.from(VIDEO_BUCKET).createSignedUrl(path,3600,options)).signedUrl;
-const decorate=async row=>({...row,thumbnail:row.youtube_id?`https://i.ytimg.com/vi/${row.youtube_id}/hqdefault.jpg`:row.thumbnail_path?await signed(row.thumbnail_path).catch(()=>null):null});
+// One Storage request per page; no signed URL cache shared between accounts.
+const decorateBatch=async rows=>{
+ const paths=[...new Set(rows.filter(r=>!r.youtube_id&&r.thumbnail_path).map(r=>r.thumbnail_path))];
+ let urls=new Map();if(paths.length){try{const {data,error}=await assertSupabase().storage.from(VIDEO_BUCKET).createSignedUrls(paths,3600);if(!error)urls=new Map((data||[]).filter(r=>!r.error&&r.signedUrl).map(r=>[r.path,r.signedUrl]));}catch{/* Fallback de imagem; não invalidar publicação já gravada. */}}
+ return rows.map(row=>({...row,thumbnail:row.youtube_id?`https://i.ytimg.com/vi/${row.youtube_id}/hqdefault.jpg`:urls.get(row.thumbnail_path)||null}));
+};
 export const VideoLibrary={
- list:({view='feed',category='',search='',page=0,userId})=>withLoading(async()=>{
-  const db=assertSupabase();const library=privateViews.includes(view);const size=24;
-  if((library||view==='mine')&&!userId)return [];
+ list:({view='feed',category='',search='',page=0,userId,pageSize=24,signal})=>withLoading(async()=>{
+  const db=assertSupabase();const library=privateViews.includes(view);const size=Math.max(1,Math.min(24,Number(pageSize)||24));
+  if((library||view==='mine')&&!userId)return {rows:[],hasMore:false};
   let q=library?db.from('sonorum_video_library').select(`touched_at,video:sonorum_videos!inner(${fields})`).eq('user_id',userId).eq('kind',view):db.from('sonorum_videos').select(fields);
   const prefix=library?'video.':'';
   if(view==='mine')q=q.eq('author_id',userId);
@@ -18,14 +23,15 @@ export const VideoLibrary={
   if(view==='feed'&&!category&&!search.trim())q=q.eq('video_format','lesson');
   if(category)q=q.eq(prefix+'instrument_id',category);
   if(search.trim())q=q.ilike(prefix+'title',`%${search.trim().replace(/[\\%_]/g,'\\$&')}%`);
-  q=q.order(library?'touched_at':'created_at',{ascending:false}).order(library?'video_id':'id',{ascending:false}).range(page*size,page*size+size-1);
-  const data=checked(await q)||[];return Promise.all(data.map(row=>decorate(library?row.video:row)));
+  q=q.order(library?'touched_at':'created_at',{ascending:false}).order(library?'video_id':'id',{ascending:false}).range(page*size,page*size+size);
+  if(signal)q=q.abortSignal(signal);
+  const data=checked(await q)||[];return {rows:await decorateBatch(data.slice(0,size).map(row=>library?row.video:row)),hasMore:data.length>size};
  }),
  recommended:video=>withLoading(async()=>{
   const db=assertSupabase(), base=()=>db.from('sonorum_videos').select(fields).neq('id',video.id).order('created_at',{ascending:false}).order('id',{ascending:false});
   const same=checked(await base().eq('instrument_id',video.instrument_id).limit(8))||[];
   const other=same.length<8?(checked(await base().neq('instrument_id',video.instrument_id).limit(8-same.length))||[]):[];
-  return Promise.all([...same,...other].map(decorate));
+  return decorateBatch([...same,...other]);
  }),
  comments:(videoId,page=0)=>withLoading(async()=>{
   const db=assertSupabase(),size=20;
@@ -53,7 +59,7 @@ export const VideoLibrary={
   const bucket=db.storage.from(VIDEO_BUCKET),uploaded=[];
   try{checked(await bucket.upload(path,file,{contentType:file.type,upsert:false}));uploaded.push(path);
    if(thumb){checked(await bucket.upload(thumb,info.thumbnail,{contentType:'image/jpeg',upsert:false}));uploaded.push(thumb);}
-   const row=checked(await db.from('sonorum_videos').insert({id,author_id:userId,title:title.trim(),description:description.trim(),instrument_id:category,video_format:format,media_path:path,thumbnail_path:thumb,duration_seconds:info.duration,allow_download:allowDownload,rights_confirmed_at:new Date().toISOString()}).select(fields).single());return decorate(row);
+   const row=checked(await db.from('sonorum_videos').insert({id,author_id:userId,title:title.trim(),description:description.trim(),instrument_id:category,video_format:format,media_path:path,thumbnail_path:thumb,duration_seconds:info.duration,allow_download:allowDownload,rights_confirmed_at:new Date().toISOString()}).select(fields).single());return (await decorateBatch([row]))[0];
   }catch(e){if(uploaded.length)await bucket.remove(uploaded).catch(()=>{});throw e;}
  }),
  remove:video=>withLoading(async()=>{const db=assertSupabase();const {data:{user},error}=await db.auth.getUser();if(error||!user||video.author_id!==user.id)throw Error('Apenas o autor pode excluir esta publicação.');const rows=checked(await db.from('sonorum_videos').delete().eq('id',video.id).eq('author_id',user.id).select('id'));if(!rows.length)throw Error('Você não pode excluir esta publicação.');const paths=[video.media_path,video.thumbnail_path].filter(Boolean);if(paths.length){const {error}=await db.storage.from(VIDEO_BUCKET).remove(paths);if(error)return {cleanupPending:true};}return {cleanupPending:false};})

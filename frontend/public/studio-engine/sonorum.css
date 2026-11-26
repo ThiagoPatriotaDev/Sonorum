@@ -1,0 +1,6 @@
+/* Isolated native editor skin: avoid hiding any native notation controls. */
+html,body{background:#e9efed!important;color:#173c42;}
+#link-hdr{display:none!important}
+body{margin:0;font-family:system-ui,sans-serif}
+:root{--bs-primary:#15734f;--bs-link-color:#176a54;--bs-primary-rgb:21,115,79}
+button:focus-visible,a:focus-visible{outline:2px solid #15734f!important;outline-offset:2px}

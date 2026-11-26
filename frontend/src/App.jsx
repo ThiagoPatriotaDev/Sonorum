@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Header from './components/Header.jsx';
 import PageLoading from './components/PageLoading.jsx';
 import HomePage from './pages/HomePage.jsx';
-import ScoreEditorPage from './pages/ScoreEditorPage.jsx';
+import AdvancedScorePage from './pages/AdvancedScorePage.jsx';
 import ScoreWorkspacePage from './pages/ScoreWorkspacePage.jsx';
 import VideoLearningPage from './pages/VideoLearningPage.jsx';
 import AuthModal from './components/AuthModal.jsx';
@@ -29,6 +29,7 @@ export default function App() {
   const [scores, setScores] = useState(() => StorageService.getScores());
   const [completedLessons, setCompletedLessons] = useState(() => StorageService.getProgress());
   const [editingScore, setEditingScore] = useState(null);
+  const [editorOwner,setEditorOwner]=useState(null);
   const [editorSession, setEditorSession] = useState(0);
   const [studioMode, setStudioMode] = useState('hub');
   const [studioUnsaved, setStudioUnsaved] = useState(false);
@@ -74,7 +75,7 @@ export default function App() {
       // Never await Supabase calls inside the onAuthStateChange callback.
       window.setTimeout(sync,0);
     });
-    CommunityApi.videos().then(items=>{if(mounted){setVideos(items);setVideoError('');}}).catch(()=>{if(mounted)setVideoError('Servidor de videoaulas indisponível.');});
+
     return()=>{mounted=false;revision++;subscription?.data?.subscription?.unsubscribe();};
   }, []);
 
@@ -92,6 +93,8 @@ export default function App() {
     window.addEventListener('hashchange', navigateHash);
     return () => window.removeEventListener('hashchange', navigateHash);
   }, []);
+  useEffect(()=>{if(!selectedInstrument||!['ensino','comunidade'].includes(activeTab))return;let valid=true;setVideos([]);CommunityApi.videos(selectedInstrument).then(items=>{if(valid){setVideos(items);setVideoError('');}}).catch(()=>{if(valid)setVideoError('Servidor de videoaulas indisponível.');});return()=>{valid=false;};},[selectedInstrument,activeTab]);
+  useEffect(()=>{if(!studioUnsaved)return;const guard=e=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',guard);return()=>window.removeEventListener('beforeunload',guard);},[studioUnsaved]);
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'instant' });
   const canLeaveStudio = () => activeTab !== 'partituras' || studioMode !== 'edit' || !studioUnsaved || window.confirm('Você tem alterações não salvas. Deseja sair do editor mesmo assim?');
   const openPublicSection = (section) => {
@@ -120,6 +123,7 @@ export default function App() {
   const chooseInstrument = (id) => { setSelectedInstrument(id); setActiveTab('ensino'); scrollToTop(); };
   const openScore = (score = null) => {
     setStudioUnsaved(false);
+    setEditorOwner(user?.id||null);
     setEditingScore(score);
     setEditorSession(n => n + 1);
     setStudioMode('edit');
@@ -170,13 +174,14 @@ export default function App() {
       setAuthVisible(false);setAuthError('');return result;
     } catch(error){setAuthError(error.message||'Não foi possível autenticar.');throw error;}
   };
-  const handleOpenAccount = (section = 'perfil') => { if(section==='admin'){openAdmin();return;} setAccountSection(section); setActiveTab('conta'); scrollToTop(); };
+  const handleOpenAccount = (section = 'perfil') => { if(!canLeaveStudio())return;setStudioUnsaved(false);if(section==='admin'){openAdmin();return;} setAccountSection(section); setActiveTab('conta'); scrollToTop(); };
   const handleUpdateProfile = async (name) => {
     const result = await CommunityApi.updateMe({ name });
     setUser(result.user);
     return result.user;
   };
   const handleSignOut = async () => {
+    if(!canLeaveStudio())return;setStudioUnsaved(false);setEditingScore(null);setStudioMode('hub');
     try{await CommunityApi.signOut();setUser(null);setScores(StorageService.getScores());setCompletedLessons(StorageService.getProgress());setAuthError('');changeTab('inicio');}
     catch{window.alert('Não foi possível encerrar a sessão. Tente novamente.');}
   };
@@ -204,7 +209,7 @@ export default function App() {
       {activeTab === 'noticia' && <NewsPage slug={articleSlug} onNavigate={changeTab} onArticle={openArticle} />}
       {activeTab === 'admin' && <AdminConsolePage user={user} onExit={()=>changeTab('inicio')} onPublished={()=>changeTab('noticias')} />}
       {['ensino','comunidade'].includes(activeTab) && <VideoLearningPage key={`${activeTab}:${user?.id||'visitor'}`} initialView="feed" user={user} onOpenAuth={openAuth} selectedInstrument={selectedInstrument} onSelectedInstrumentChange={setSelectedInstrument} videos={videos} completedLessons={completedLessons} onToggleLesson={handleToggleLesson} onPracticeInEditor={handlePracticeInEditor} />}
-      {activeTab === 'partituras' && (studioMode === 'hub' ? <ScoreWorkspacePage scores={scores} user={user} onOpenScore={openScore} onNewScore={()=>openScore(null)} onDeleteScore={handleDeleteScore} /> : <ScoreEditorPage key={editorSession} initialScore={editingScore} onSaveScore={handleSaveScore} onDirtyChange={setStudioUnsaved} onBack={()=>{setStudioUnsaved(false);setStudioMode('hub');scrollToTop();}} onNewScore={()=>openScore(null)} />)}
+      {activeTab === 'partituras' && ((studioMode === 'hub' || editorOwner !== (user?.id||null)) ? <ScoreWorkspacePage scores={scores} user={user} onOpenScore={openScore} onNewScore={(score=null)=>openScore(score)} onDeleteScore={handleDeleteScore} /> : <AdvancedScorePage key={`${editorSession}:${user?.id||'visitor'}`} user={user} initialScore={editingScore} onSaveScore={handleSaveScore} onDirtyChange={setStudioUnsaved} onBack={()=>{setStudioUnsaved(false);setStudioMode('hub');scrollToTop();}} onNewScore={()=>openScore(null)} />)}
     </main>
     {authVisible && <AuthModal initialMode={authMode} onClose={()=>setAuthVisible(false)} onSubmit={handleAuth} error={authError} onClearError={()=>setAuthError('')} />}
   </div>;
