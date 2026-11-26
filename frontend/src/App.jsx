@@ -192,7 +192,7 @@ export default function App() {
     <Header activeTab={activeTab} activePublicSection={publicSection} onOpenPublicSection={openPublicSection} onChangeTab={changeTab} savedCount={scores.length} user={user} onOpenAuth={openAuth} onSignOut={handleSignOut} onOpenAccount={handleOpenAccount} />
     <main className={['inicio','institucional','eventos','noticias','noticia','admin','salas','acervo'].includes(activeTab) ? 'home-container' : `main-container ${activeTab === 'partituras' ? 'studio-host' : ''}`}>
       {activeTab === 'conta' && <AccountPage user={user} activeSection={accountSection} onUpdateProfile={handleUpdateProfile} onSignOut={handleSignOut} />}
-      {activeTab === 'inicio' && <HomePage onNavigate={changeTab} onChooseInstrument={chooseInstrument} onOpenPublicSection={openPublicSection} onArticle={openArticle} />}
+      {activeTab === 'inicio' && <HomePage user={user} onOpenAuth={openAuth} onNavigate={changeTab} onChooseInstrument={chooseInstrument} onOpenPublicSection={openPublicSection} onArticle={openArticle} />}
       {activeTab === 'institucional' && <PublicCoursePage activeSection={publicSection} onSelectSection={openPublicSection} onNavigate={changeTab} />}
       {activeTab === 'salas' && <RoomReservationsPage user={user} onOpenAuth={openAuth} onNavigate={changeTab} />}
       {activeTab === 'acervo' && <InstrumentLoansPage user={user} onOpenAuth={openAuth} onNavigate={changeTab} />}
