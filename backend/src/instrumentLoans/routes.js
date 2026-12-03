@@ -3,7 +3,7 @@ import { requireUser, requireRoles } from '../community/auth.js';
 
 const api = Router();
 const staffRoles = ['staff', 'coordinator', 'admin'];
-const idValid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ''));
+const idValid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value || ''));
 const clean = value => typeof value === 'string' ? value.trim() : '';
 const dateValid = value => /^\d{4}-\d\d-\d\d$/.test(String(value || '')) && !Number.isNaN(Date.parse(value + 'T12:00:00Z')) && new Date(value + 'T12:00:00Z').toISOString().slice(0,10)===value;
 const ASSET_SELECT = 'id,asset_code,name,category,conservation,photo_url,location,description,status,created_at,updated_at';
@@ -36,9 +36,13 @@ function assetInput(payload) {
 
 // Authenticate only routes belonging to this module; unrelated public routes pass through.
 api.get('/instrument-assets',requireUser, async (req,res) => {
-  const {data,error}=await req.db.from('instruments').select(ASSET_SELECT).order('name');
-  if(error)return dbFailure(res,error,'Não foi possível carregar o acervo. Instale a query 08.');
-  return res.json({instruments:data||[]});
+  const page=Math.min(10000,Math.max(0,Number.parseInt(req.query.page,10)||0));
+  const search=clean(req.query.search).slice(0,100),category=clean(req.query.category).slice(0,75)||'all';
+  const availability=clean(req.query.availability)||'all';
+  if(!['all','free','busy'].includes(availability))return res.status(400).json({error:'Filtro inválido.'});
+  const {data,error}=await req.db.rpc('sonorum_catalog_page_v23',{p_page:page,p_search:search,p_category:category,p_availability:availability});
+  if(error)return dbFailure(res,error,'Não foi possível carregar o acervo. Execute a query 27 da V23.');
+  return res.json(data);
 });
 api.get('/instrument-assets/availability',requireUser,async(req,res)=>{
   const {data,error}=await req.db.rpc('sonorum_instrument_busy');
@@ -66,7 +70,7 @@ api.patch('/instrument-assets/:id',requireUser,requireRoles(...staffRoles),async
 api.get('/instrument-loans',requireUser,async(req,res)=>{
   const page=Math.min(10000,Math.max(0,Number.parseInt(req.query.page,10)||0));
   const pageSize=60;
-  let query=req.db.from('instrument_loans').select(LOAN_SELECT,{count:'exact'}).order('created_at',{ascending:false}).range(page*pageSize,(page+1)*pageSize-1);
+  let query=req.db.from('instrument_loans').select(LOAN_SELECT+',instrument:instruments(id,asset_code,name)',{count:'exact'}).order('created_at',{ascending:false}).order('id',{ascending:false}).range(page*pageSize,(page+1)*pageSize-1);
   if(req.query.status && ['pending','approved','checked_out','returned','rejected','cancelled'].includes(req.query.status))query=query.eq('status',req.query.status);
   if(req.query.instrument_id && idValid(req.query.instrument_id))query=query.eq('instrument_id',req.query.instrument_id);
   const {data,error,count}=await query;
@@ -83,6 +87,15 @@ api.post('/instrument-loans',requireUser,requireRoles('student'),async(req,res)=
   const purpose=clean(req.body?.purpose);
   if(!idValid(instrument_id)||purpose.length<5||purpose.length>500||!dateValid(requested_until))
     return res.status(400).json({error:'Escolha um instrumento, uma finalidade (5–500 caracteres) e a data pretendida para devolução.'});
+  // Verifique a situação atual, sem confiar no catálogo carregado no navegador.
+  const [asset,busy,pending]=await Promise.all([
+    req.db.from('instruments').select('status').eq('id',instrument_id).maybeSingle(),
+    req.db.rpc('sonorum_instrument_busy').eq('instrument_id',instrument_id).limit(1),
+    req.db.from('instrument_loans').select('id').eq('instrument_id',instrument_id).eq('student_id',req.user.id).eq('status','pending').limit(1)
+  ]);
+  if(asset.error||busy.error||pending.error)return dbFailure(res,asset.error||busy.error||pending.error);
+  if(asset.data?.status!=='available'||busy.data?.length)return res.status(409).json({error:'Este exemplar não está disponível no momento.'});
+  if(pending.data?.length)return res.status(409).json({error:'Você já tem uma solicitação pendente para este exemplar.'});
   // Não confie em student_id e status recebidos do cliente.
   const {data,error}=await req.db.from('instrument_loans').insert({instrument_id,student_id:req.user.id,purpose,requested_until,status:'pending'}).select(LOAN_SELECT).single();
   if(error)return dbFailure(res,error,'Não foi possível solicitar o empréstimo.');

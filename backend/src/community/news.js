@@ -3,6 +3,8 @@ import { publicDb, dbError } from '../supabase/client.js';
 const CATEGORIES=['Curso','Eventos','Projetos','Conquistas','Comunicados'];
 const canWrite=u=>['admin','coordinator','teacher'].includes(u.role);
 const canPublish=u=>['admin','coordinator'].includes(u.role);
+const LIST_COLUMNS='id,slug,title,excerpt,category,cover_url,featured,status,author_id,author_name,created_at,updated_at,published_at';
+const pageNumber=v=>Math.min(10000,Math.max(0,Number.parseInt(v,10)||0));
 const shape=n=>({id:n.id,slug:n.slug,title:n.title,excerpt:n.excerpt,body:n.body,category:n.category,coverUrl:n.cover_url,featured:n.featured,status:n.status,authorId:n.author_id,authorName:n.author_name,createdAt:n.created_at,updatedAt:n.updated_at,publishedAt:n.published_at});
 const slugify=v=>(v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,65)||'materia');
 const validate=(v,old)=>{
@@ -17,9 +19,10 @@ const validate=(v,old)=>{
  return {title,excerpt,body,category,cover_url:coverUrl,featured};
 };
 export async function listPublished(req,res){
- const {data,error}=await publicDb.from('sonorum_news').select('*').eq('status','published').order('published_at',{ascending:false}).limit(80);
+ const page=pageNumber(req.query.page),size=req.query.size==='3'?3:12;
+ const {data,error,count}=await publicDb.from('sonorum_news').select(LIST_COLUMNS,{count:'exact'}).eq('status','published').order('published_at',{ascending:false}).order('id',{ascending:false}).range(page*size,(page+1)*size-1);
  if(error)return dbError(res,error,'Não foi possível carregar as notícias.');
- res.json({news:data.map(shape)});
+ res.json({news:data.map(shape),page,size,total:count||0,has_more:(page+1)*size<(count||0)});
 }
 export async function getPublished(req,res){
  const {data,error}=await publicDb.from('sonorum_news').select('*').eq('slug',req.params.slug).eq('status','published').maybeSingle();
@@ -29,11 +32,20 @@ export async function getPublished(req,res){
 }
 export async function listNews(req,res){
  if(!canWrite(req.user))return res.status(403).json({error:'Sem acesso à redação.'});
- let query=req.db.from('sonorum_news').select('*').order('updated_at',{ascending:false}).limit(200);
- if(req.user.role==='teacher')query=query.eq('author_id',req.user.id).eq('status','draft');
- const {data,error}=await query;
+ const page=pageNumber(req.query.page),size=12;
+ const status=String(req.query.status||'all');
+ if(!['all','draft','published','archived'].includes(status))return res.status(400).json({error:'Filtro inválido.'});
+ // Remove caracteres reservados da gramática PostgREST; pesquisa por texto literal.
+ const term=String(req.query.search||'').trim().slice(0,100).replace(/[^\p{L}\p{N}\s-]/gu,' ').trim();
+ const scope=q=>req.user.role==='teacher'?q.eq('author_id',req.user.id).eq('status','draft'):q;
+ let query=scope(req.db.from('sonorum_news').select('*',{count:'exact'}));
+ if(status!=='all')query=query.eq('status',status);
+ if(term)query=query.or(`title.ilike.%${term}%,category.ilike.%${term}%,excerpt.ilike.%${term}%`);
+ const countStatus=s=>{let q=scope(req.db.from('sonorum_news').select('id',{head:true,count:'exact'}));return s?q.eq('status',s):q;};
+ const [result,total,published,draft]=await Promise.all([query.order('updated_at',{ascending:false}).order('id',{ascending:false}).range(page*size,(page+1)*size-1),countStatus(),countStatus('published'),countStatus('draft')]);
+ const error=result.error||total.error||published.error||draft.error;
  if(error)return dbError(res,error);
- res.json({news:data.map(shape)});
+ res.json({news:result.data.map(shape),page,size,total:result.count||0,has_more:(page+1)*size<(result.count||0),stats:{total:total.count||0,published:published.count||0,draft:draft.count||0}});
 }
 export async function saveNews(req,res){
  if(!canWrite(req.user))return res.status(403).json({error:'Sem acesso à redação.'});

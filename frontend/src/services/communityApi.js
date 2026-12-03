@@ -81,7 +81,7 @@ export const CommunityApi={
  createRoom:data=>apiRequest('/rooms',{method:'POST',body:data,auth:true}).then(result=>result.room),
  updateRoom:(id,data)=>apiRequest(`/rooms/${encodeURIComponent(id)}`,{method:'PATCH',body:data,auth:true}).then(result=>result.room),
  // RF10-RF12: acervo e empréstimos patrimoniais.
- getInstrumentAssets:()=>apiRequest('/instrument-assets',{auth:true}).then(r=>r.instruments),
+ getInstrumentAssets:({page=0,search='',category='all',availability='all'}={})=>apiRequest('/instrument-assets?'+new URLSearchParams({page,search,category,availability}),{auth:true}),
  getInstrumentBusy:()=>apiRequest('/instrument-assets/availability',{auth:true}).then(r=>r.busy_ids),
  getInstrumentLoans:(page=0,status='')=>apiRequest(`/instrument-loans?page=${Number(page)||0}${status?`&status=${encodeURIComponent(status)}`:''}`,{auth:true}),
  createInstrumentAsset:data=>apiRequest('/instrument-assets',{method:'POST',body:data,auth:true}).then(r=>r.instrument),
