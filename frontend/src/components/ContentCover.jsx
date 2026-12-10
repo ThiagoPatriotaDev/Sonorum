@@ -1,0 +1,9 @@
+import React,{useState} from 'react';
+const root='/images/';
+const normalized=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+export function instrumentCover(item){const n=normalized(item.name);const mappings=[['violoncelo','acervo/violoncelo.svg'],['clarinete','acervo/clarinete.svg'],['pandeiro','acervo/pandeiro.svg'],['violao','instruments/violao.webp'],['violino','instruments/violino.webp'],['teclado','instruments/teclado.webp'],['piano','instruments/teclado.webp'],['flauta','instruments/flauta.webp'],['baixo','instruments/baixo.webp'],['bateria','instruments/bateria.webp'],['saxofone','instruments/saxofone.webp'],['microfone','instruments/canto.webp']];return root+(mappings.find(([k])=>n.includes(k))?.[1]||'navigation/acervo.svg');}
+const newsMap={'sonorum-v22-fig-2027':'festival','sonorum-v22-molotov-2026':'molotov','sonorum-v22-virtuosi-2026':'virtuosi','sonorum-v22-jazz-day-2026':'jazz','sonorum-v22-grammy-classico-2026':'classica','sonorum-v22-alceu-fig-2026':'cultura','sonorum-v22-dia-da-musica':'musica'};
+export function newsCover(item){return root+'news/'+(newsMap[item.slug]||({Eventos:'festival',Conquistas:'classica',Curso:'musica',Projetos:'virtuosi',Comunicados:'musica'}[item.category])||'musica')+'.webp';}
+export function isIllustrativeNews(item){return !item.coverUrl||item.coverUrl.includes('/images/news/');}
+function ImageWithFallback({src,fallback,alt,className}){const [failed,setFailed]=useState(false);const [finalFailed,setFinalFailed]=useState(false);if(finalFailed)return <div className={`news-cover-placeholder ${className||''}`} aria-hidden="true"><span>♫</span></div>;return <img className={className} src={failed?fallback:src||fallback} alt={alt} loading="lazy" decoding="async" onError={()=>{if(failed||!src||src===fallback)setFinalFailed(true);else setFailed(true);}}/>;}
+export function CoverImage(props){return <ImageWithFallback key={`${props.src||''}|${props.fallback}`} {...props}/>;}
