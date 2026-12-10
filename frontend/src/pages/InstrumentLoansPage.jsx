@@ -191,12 +191,37 @@ export default function InstrumentLoansPage({user,onOpenAuth,onNavigate,embedded
         {notice&&<InfoBox onClose={()=>setNotice('')}>{notice}</InfoBox>}
         {error&&<InfoBox type="error" onClose={()=>setError('')}>{error}</InfoBox>}
         {loading&&<InlineLoading className="assets-loading">Atualizando catálogo e movimentações…</InlineLoading>}
-        {tab==='catalog'&&!loading&&<section className="assets-catalog"><div className="assets-section-title"><div><span className="assets-overline">COLEÇÃO DO CURSO</span><h2>Instrumentos e histórias.</h2><p>O patrimônio identifica o exemplar físico. A categoria indica o tipo de instrumento.</p></div><span>{catalogTotal} {catalogTotal===1?'exemplar':'exemplares'}</span></div>
+        {tab==='catalog' && !loading && (
+          <section className="assets-catalog"><div className="assets-section-title"><div><span className="assets-overline">COLEÇÃO DO CURSO</span><h2>Instrumentos e histórias.</h2><p>O patrimônio identifica o exemplar físico. A categoria indica o tipo de instrumento.</p></div><span>{catalogTotal} {catalogTotal===1?'exemplar':'exemplares'}</span></div>
           <div className="assets-filters"><label className="assets-search">Buscar no acervo<input aria-label="Buscar por instrumento, patrimônio ou local" placeholder="Busque pelo nome, patrimônio ou local..." value={search} onChange={e=>setSearch(e.target.value)}/></label><label>Categoria<select value={category} onChange={e=>{setCatalogPage(0);setCategory(e.target.value);}}><option value="all">Todas as categorias</option>{categories.map(c=><option key={c} value={c}>{c}</option>)}</select></label><label>Disponibilidade<select value={availability} onChange={e=>{setCatalogPage(0);setAvailability(e.target.value);}}><option value="all">Todos os exemplares</option><option value="free">Disponíveis</option><option value="busy">Indisponíveis</option></select></label></div>
-          {student?<div className="assets-request-guide"><div><strong>Escolha seu instrumento e envie o pedido</strong><p>A solicitação será vinculada à sua conta. Informe a finalidade e o prazo pretendido; acompanhe o andamento em Meus empréstimos.</p></div><button className="assets-btn-secondary" onClick={()=>setTab('requests')}>Meus empréstimos ↗</button></div>:!embedded&&<div className="assets-request-guide"><div><strong>Empréstimos para estudantes</strong><p>Seu perfil atual permite consultar o acervo. Os pedidos são enviados por contas de estudante; a gestão é feita no painel administrativo.</p></div></div>}
           {catalogLoading?<InlineLoading>Carregando instrumentos…</InlineLoading>:catalogError?<InfoBox type="error">{catalogError} <button className="assets-btn-secondary" onClick={reload}>Tentar novamente</button></InfoBox>:filtered.length?<div className="assets-grid">{filtered.map((asset,index)=><article className="assets-card" key={asset.id}><AssetArt asset={asset}/><div className="assets-card-body"><div className="assets-card-top"><span className="assets-card-category">{asset.category}</span><span className="assets-card-index">{String(catalogPage*12+index+1).padStart(2,'0')}</span></div><h3>{asset.name}</h3><p>{asset.location||'Local não informado'} <span>·</span> {CONDITIONS_LABEL[asset.conservation]}</p><Availability asset={asset} busy={busySet.has(asset.id)}/><div className="assets-card-actions"><button className="assets-card-more" onClick={()=>setFocusedAsset(asset)}>Detalhes ↗</button>{student&&<button className="assets-card-request" disabled={!canRequest(asset)} onClick={()=>requestAsset(asset)}>{requestLabel(asset)}</button>}</div></div></article>)}</div>:<div className="assets-empty"><span>♩</span><h3>Nenhum instrumento encontrado.</h3><p>Experimente outros filtros ou solicite ao setor responsável o cadastro do acervo.</p></div>}
-          {!catalogLoading&&!catalogError&&<Pagination page={catalogPage} total={catalogTotal} size={12} onChange={setCatalogPage}/>
-        </section>}
+          {!catalogLoading && !catalogError && (
+            <Pagination
+              page={catalogPage}
+              total={catalogTotal}
+              size={12}
+              onChange={setCatalogPage}
+            />
+          )}
+          {student && (
+            <div className="assets-request-guide">
+              <div>
+                <strong>Escolha seu instrumento e envie o pedido</strong>
+                <p>A solicitação será vinculada à sua conta. Informe a finalidade e o prazo pretendido; acompanhe o andamento em Meus empréstimos.</p>
+              </div>
+              <button className="assets-btn-secondary" onClick={()=>setTab('requests')}>Meus empréstimos ↗</button>
+            </div>
+          )}
+          {!student && !embedded && (
+            <div className="assets-request-guide">
+              <div>
+                <strong>Empréstimos para estudantes</strong>
+                <p>Seu perfil atual permite consultar o acervo. Os pedidos são enviados por contas de estudante; a gestão é feita no painel administrativo.</p>
+              </div>
+            </div>
+          )}
+        </section>
+        )}
         {canViewHistory&&!loading&&['requests','queue'].includes(tab)&&<section className="assets-history"><div className="assets-section-title"><div><span className="assets-overline">{operator?'MOVIMENTAÇÕES PATRIMONIAIS':'SEU HISTÓRICO PESSOAL'}</span><h2>{tab==='queue'?'Solicitações para análise.':operator?'Histórico de empréstimos.':'Meus empréstimos.'}</h2><p>{operator?'As etapas ficam registradas, sem exclusão de empréstimos concluídos.':'Acompanhe a análise do pedido e a condição registrada na retirada e devolução.'}</p></div></div>
           <div className="assets-filters"><label>Situação<select value={tab==='queue'?'pending':statusFilter} disabled={tab==='queue'} onChange={e=>setStatusFilter(e.target.value)}><option value="all">Todas</option>{Object.entries(STATUSES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></div>
           <div className="assets-loan-list">{(tab==='queue'?queueLoans:shownLoans).map(loan=>{
