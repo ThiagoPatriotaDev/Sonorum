@@ -16,3 +16,20 @@
 @media(max-width:1200px){.vl-watch-layout{grid-template-columns:minmax(0,1fr) minmax(210px,270px);gap:20px}}
 @media(max-width:960px){.vl-watch-layout{grid-template-columns:minmax(0,1fr)}.vl-recommendations{border-top:1px solid var(--vl-line);padding-top:22px}.vl-recommend-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){.vl-recommend-list{grid-template-columns:minmax(0,1fr)}.vl-watch h2{font-size:21px}.vl-comments-heading h3{font-size:18px}.vl-watch-actions .vl-secondary{white-space:normal}.vl-comment-form,.vl-comment{grid-template-columns:28px minmax(0,1fr);gap:8px}}
+
+/* V25 / Reprodução dedicada: uma única barra de navegação e prioridade ao vídeo. */
+/* O cabeçalho institucional retorna automaticamente ao sair da reprodução. */
+.site-root:has(.vl-shell.vl-watching) > .sonorum-header{display:none}
+.vl-shell.vl-watching{display:block;min-height:100svh}
+.vl-watching .vl-main{padding:0 clamp(16px,3vw,48px) 48px;margin:0 auto}
+.vl-watch-toolbar{position:sticky;top:0;z-index:50;display:grid;grid-template-columns:minmax(100px,1fr) minmax(0,600px) minmax(100px,1fr);gap:16px;align-items:center;min-height:64px;padding:8px 0;background:var(--vl-bg);border-bottom:1px solid var(--vl-line)}
+.vl-watch-back{justify-self:start;min-height:40px;padding:8px 14px}
+.vl-watch-search{width:100%;max-width:600px;min-width:0;min-height:40px}
+.vl-watch-search input{padding:10px 16px}
+.vl-watching .vl-watch{margin:0;padding:0;border:0}
+.vl-watching .vl-watch-layout{margin-top:14px;gap:24px;grid-template-columns:minmax(0,1fr) minmax(240px,325px)}
+.vl-watching .vl-player:not(.vertical){width:min(100%,calc(177.777dvh - 158px));max-height:none;margin:0 auto 14px}
+.vl-watching .vl-player.vertical{margin:0 auto 14px}
+@media(max-width:960px){.vl-watching .vl-watch-layout{grid-template-columns:minmax(0,1fr);gap:20px}}
+@media(max-width:800px){.vl-watch-toolbar{grid-template-columns:auto minmax(0,1fr);gap:10px;min-height:60px}.vl-watch-toolbar .vl-search{order:0;max-width:none}.vl-watching .vl-main{padding:0 14px 36px}.vl-watching .vl-watch-layout{margin-top:10px}.vl-watching .vl-player:not(.vertical){width:100%;max-height:calc(100dvh - 78px)}}
+@media(max-width:380px){.vl-watch-back span{display:none}.vl-watch-back{width:40px;padding:0}.vl-watch-search input{padding-inline:12px}.vl-watch-search button{min-width:42px}}
